@@ -3,106 +3,74 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Viral Shorts Clipper - Tab Bot Style</title>
+<title>Viral Shorts Clipper</title>
 <style>
 body{font-family:system-ui;background:#0a0a0a;color:white;margin:0;padding:20px}
 .card{max-width:700px;margin:0 auto;background:#18181b;border-radius:16px;padding:24px;border:1px solid #27272a}
-h1{font-size:24px;margin:0 0 8px}
-p.sub{color:#a1a1aa;margin:0 0 20px}
-input{width:100%;padding:14px;border-radius:10px;border:1px solid #3f3f46;background:#09090b;color:white;font-size:15px;box-sizing:border-box}
+h1{font-size:24px}
+p.sub{color:#a1a1aa}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid #3f3f46;background:#09090b;color:white;box-sizing:border-box}
 button{width:100%;margin-top:12px;padding:14px;background:white;color:black;border:none;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer}
 button:disabled{opacity:0.5}
-.drop{border:2px dashed #3f3f46;border-radius:12px;padding:30px;text-align:center;margin:16px 0;color:#71717a}
-.log{background:#09090b;border-radius:10px;padding:12px;margin-top:16px;font-family:monospace;font-size:13px;color:#22c55e;min-height:40px}
-.shorts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-video{width:100%;border-radius:10px;background:black}
-.badge{display:inline-block;background:#22c55e;color:black;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;margin-bottom:8px}
+.drop{border:2px dashed #3f3f46;border-radius:12px;padding:30px;text-align:center;margin:16px 0}
+.log{background:#09090b;border-radius:10px;padding:12px;margin-top:16px;font-family:monospace;font-size:13px;color:#22c55e;min-height:40px;white-space:pre-wrap}
+video{width:100%;border-radius:10px;margin-top:12px}
 </style>
 </head>
 <body>
 <div class="card">
-<h1>✂️ Viral Shorts Maker</h1>
-<p class="sub">Long video দাও, আমি viral short বানিয়ে দেব - Tab Bot Style</p>
-<span class="badge">AUTO 9:16 + CAPTION READY</span>
-<input id="url" placeholder="YouTube / Drive Link paste করো (বা নিচে file upload করো)">
+<h1>✂️ Viral Shorts Maker - LIVE</h1>
+<p class="sub">Backend: ai-clipe.onrender.com | Frontend: GitHub Pages</p>
+<input id="url" placeholder="YouTube link (optional)">
 <div class="drop">
 <input type="file" id="file" accept="video/*" style="display:none">
-<div onclick="document.getElementById('file').click()" style="cursor:pointer">
-📁 Click করে Long Video Upload করো<br><small>MP4, MOV, max 500MB</small>
+<div onclick="document.getElementById('file').click()" style="cursor:pointer">📁 Click করে Video Upload করো</div>
+<div id="fname" style="margin-top:8px"></div>
 </div>
-<div id="filename" style="margin-top:10px;color:white"></div>
-</div>
-<button id="btn" onclick="processVideo()">🚀 Viral Shorts বানাও (3 টা)</button>
-<div class="log" id="log">Ready... video দাও</div>
-<div class="shorts" id="shorts"></div>
+<button id="btn" onclick="processVideo()">🚀 Viral Shorts বানাও</button>
+<div class="log" id="log">Ready... Render wake up হতে 30s লাগতে পারে</div>
+<div id="shorts"></div>
 </div>
 
 <script>
-let videoFile = null;
-document.getElementById('file').addEventListener('change', (e)=>{
-  videoFile = e.target.files[0];
-  document.getElementById('filename').innerText = "Selected: " + videoFile.name;
-  document.getElementById('log').innerText = "File ready: " + (videoFile.size/1024/1024).toFixed(1) + " MB";
+const BACKEND = "https://ai-clipe.onrender.com";
+document.getElementById('file').addEventListener('change', e=>{
+  document.getElementById('fname').innerText = e.target.files[0].name;
 });
 
 async function processVideo(){
   const log = document.getElementById('log');
-  const fileInput = document.getElementById('file');
-  if(!fileInput.files[0] && !document.getElementById('url').value){
-    alert("Video দাও"); return;
-  }
-  log.innerText = "Backend এ upload করছি... (30-60s লাগবে)";
+  const btn = document.getElementById('btn');
+  const file = document.getElementById('file').files[0];
+  const url = document.getElementById('url').value;
+  if(!file && !url){alert("Video দাও"); return;}
+  btn.disabled=true; btn.innerText="⏳ Upload হচ্ছে...";
+  log.innerText="Step 1: Backend wake up করছি...\n"+BACKEND;
   
   const form = new FormData();
-  if(fileInput.files[0]) form.append("video", fileInput.files[0]);
-  else form.append("url", document.getElementById('url').value);
+  if(file) form.append("video", file);
+  else form.append("url", url);
 
   try{
-    let res = await fetch("https://ai-clipe.onrender.com/api/clip", {method:"POST", body:form});
-    let data = await res.json();
-    log.innerText = "✅ Done! Clips: " + JSON.stringify(data.clips);
+    const res = await fetch(BACKEND+"/api/clip", {method:"POST", body:form});
+    if(!res.ok) throw new Error("Backend error "+res.status);
+    const data = await res.json();
+    log.innerText="✅ Success! "+data.clips.length+" টা short তৈরি হয়েছে";
+    const box = document.getElementById('shorts');
+    box.innerHTML="";
     data.clips.forEach(c=>{
-      let v = document.createElement('video');
-      v.src = "https://ai-clipe.onrender.com" + c;
-      v.controls = true;
-      document.getElementById('shorts').appendChild(v);
+      const v = document.createElement('video');
+      v.src = BACKEND + c;
+      v.controls=true;
+      const a = document.createElement('a');
+      a.href = v.src; a.download=""; a.innerText="⬇️ Download "+c; a.style="color:#22c55e;display:block;margin:6px 0";
+      box.appendChild(v); box.appendChild(a);
     });
   }catch(e){
-    log.innerText = "Error: " + e + "\nRender cold start হচ্ছে, 1 মিনিট পর retry করো";
+    log.innerText="❌ Error: "+e.message+"\n\nFix:\n1. Render.com -> তোমার service -> Logs দেখো\n2. নিশ্চিত করো app.py তে CORS আছে\n3. 1 মিনিট পর আবার try করো (free tier sleep)";
   }
-  }
-  
-  btn.disabled = true;
-  btn.innerText = "⏳ Processing...";
-  container.innerHTML = "";
-  
-  log.innerText = "Step 1/4: Video loading...";
-  await sleep(800);
-  log.innerText = "Step 2/4: Transcribing with Whisper (viral hook খুঁজছি)...";
-  await sleep(1500);
-  log.innerText = "Step 3/4: Found 3 viral moments! Cutting 9:16...";
-  await sleep(1000);
-  
-  log.innerText = "✅ Done! 3 shorts ready. নিচে দেখো (Demo Preview)";
-  
-  const url = videoFile ? URL.createObjectURL(videoFile) : "";
-  for(let i=1;i<=3;i++){
-    const start = i*15;
-    const div = document.createElement('div');
-    div.innerHTML = `<div style="background:#27272a;border-radius:10px;padding:10px">
-    <small style="color:#a1a1aa">Short #${i} - ${start}s to ${start+25}s | Hook Score: ${90-i*5}% 🔥</small>
-    ${url ? `<video src="${url}#t=${start},${start+25}" controls style="margin-top:8px"></video>` : `<div style="height:200px;display:flex;align-items:center;justify-content:center;color:#71717a">Video Preview #${i}</div>`}
-    <button onclick="alert('Download করতে backend লাগবে')" style="margin-top:8px;padding:8px;font-size:13px">⬇️ Download Short ${i}</button>
-    </div>`;
-    container.appendChild(div);
-  }
-  
-  log.innerText += "\n\nNOTE: Full download এর জন্য Python backend লাগবে।";
-  btn.disabled = false;
-  btn.innerText = "🚀 Viral Shorts বানাও (3 টা)";
+  btn.disabled=false; btn.innerText="🚀 Viral Shorts বানাও";
 }
-
-function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
 </script>
 </body>
-  </html>
+</html>
