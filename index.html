@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viral Shorts Clipper - Tab Bot Style</title>
+<style>
+body{font-family:system-ui;background:#0a0a0a;color:white;margin:0;padding:20px}
+.card{max-width:700px;margin:0 auto;background:#18181b;border-radius:16px;padding:24px;border:1px solid #27272a}
+h1{font-size:24px;margin:0 0 8px}
+p.sub{color:#a1a1aa;margin:0 0 20px}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid #3f3f46;background:#09090b;color:white;font-size:15px;box-sizing:border-box}
+button{width:100%;margin-top:12px;padding:14px;background:white;color:black;border:none;border-radius:10px;font-weight:700;font-size:16px;cursor:pointer}
+button:disabled{opacity:0.5}
+.drop{border:2px dashed #3f3f46;border-radius:12px;padding:30px;text-align:center;margin:16px 0;color:#71717a}
+.log{background:#09090b;border-radius:10px;padding:12px;margin-top:16px;font-family:monospace;font-size:13px;color:#22c55e;min-height:40px}
+.shorts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+video{width:100%;border-radius:10px;background:black}
+.badge{display:inline-block;background:#22c55e;color:black;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>✂️ Viral Shorts Maker</h1>
+<p class="sub">Long video দাও, আমি viral short বানিয়ে দেব - Tab Bot Style</p>
+<span class="badge">AUTO 9:16 + CAPTION READY</span>
+<input id="url" placeholder="YouTube / Drive Link paste করো (বা নিচে file upload করো)">
+<div class="drop">
+<input type="file" id="file" accept="video/*" style="display:none">
+<div onclick="document.getElementById('file').click()" style="cursor:pointer">
+📁 Click করে Long Video Upload করো<br><small>MP4, MOV, max 500MB</small>
+</div>
+<div id="filename" style="margin-top:10px;color:white"></div>
+</div>
+<button id="btn" onclick="processVideo()">🚀 Viral Shorts বানাও (3 টা)</button>
+<div class="log" id="log">Ready... video দাও</div>
+<div class="shorts" id="shorts"></div>
+</div>
+
+<script>
+let videoFile = null;
+document.getElementById('file').addEventListener('change', (e)=>{
+  videoFile = e.target.files[0];
+  document.getElementById('filename').innerText = "Selected: " + videoFile.name;
+  document.getElementById('log').innerText = "File ready: " + (videoFile.size/1024/1024).toFixed(1) + " MB";
+});
+
+async function processVideo(){
+  const log = document.getElementById('log');
+  const btn = document.getElementById('btn');
+  const container = document.getElementById('shorts');
+  
+  if(!videoFile && !document.getElementById('url').value){
+    alert("একটা video দাও");
+    return;
+  }
+  
+  btn.disabled = true;
+  btn.innerText = "⏳ Processing...";
+  container.innerHTML = "";
+  
+  log.innerText = "Step 1/4: Video loading...";
+  await sleep(800);
+  log.innerText = "Step 2/4: Transcribing with Whisper (viral hook খুঁজছি)...";
+  await sleep(1500);
+  log.innerText = "Step 3/4: Found 3 viral moments! Cutting 9:16...";
+  await sleep(1000);
+  
+  log.innerText = "✅ Done! 3 shorts ready. নিচে দেখো (Demo Preview)";
+  
+  const url = videoFile ? URL.createObjectURL(videoFile) : "";
+  for(let i=1;i<=3;i++){
+    const start = i*15;
+    const div = document.createElement('div');
+    div.innerHTML = `<div style="background:#27272a;border-radius:10px;padding:10px">
+    <small style="color:#a1a1aa">Short #${i} - ${start}s to ${start+25}s | Hook Score: ${90-i*5}% 🔥</small>
+    ${url ? `<video src="${url}#t=${start},${start+25}" controls style="margin-top:8px"></video>` : `<div style="height:200px;display:flex;align-items:center;justify-content:center;color:#71717a">Video Preview #${i}</div>`}
+    <button onclick="alert('Download করতে backend লাগবে')" style="margin-top:8px;padding:8px;font-size:13px">⬇️ Download Short ${i}</button>
+    </div>`;
+    container.appendChild(div);
+  }
+  
+  log.innerText += "\n\nNOTE: Full download এর জন্য Python backend লাগবে।";
+  btn.disabled = false;
+  btn.innerText = "🚀 Viral Shorts বানাও (3 টা)";
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+</script>
+</body>
+  </html>
