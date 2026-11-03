@@ -47,12 +47,29 @@ document.getElementById('file').addEventListener('change', (e)=>{
 
 async function processVideo(){
   const log = document.getElementById('log');
-  const btn = document.getElementById('btn');
-  const container = document.getElementById('shorts');
+  const fileInput = document.getElementById('file');
+  if(!fileInput.files[0] && !document.getElementById('url').value){
+    alert("Video দাও"); return;
+  }
+  log.innerText = "Backend এ upload করছি... (30-60s লাগবে)";
   
-  if(!videoFile && !document.getElementById('url').value){
-    alert("একটা video দাও");
-    return;
+  const form = new FormData();
+  if(fileInput.files[0]) form.append("video", fileInput.files[0]);
+  else form.append("url", document.getElementById('url').value);
+
+  try{
+    let res = await fetch("https://ai-clipe.onrender.com/api/clip", {method:"POST", body:form});
+    let data = await res.json();
+    log.innerText = "✅ Done! Clips: " + JSON.stringify(data.clips);
+    data.clips.forEach(c=>{
+      let v = document.createElement('video');
+      v.src = "https://ai-clipe.onrender.com" + c;
+      v.controls = true;
+      document.getElementById('shorts').appendChild(v);
+    });
+  }catch(e){
+    log.innerText = "Error: " + e + "\nRender cold start হচ্ছে, 1 মিনিট পর retry করো";
+  }
   }
   
   btn.disabled = true;
