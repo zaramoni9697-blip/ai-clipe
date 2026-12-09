@@ -98,7 +98,7 @@
 
       /* ---------- Download ---------- */
       .download-zone { text-align: center; margin: 26px 0 8px; }
-      button.download {
+      a.download {
         display: block;
         width: 100%;
         min-height: 64px;
@@ -114,9 +114,22 @@
         text-shadow: 2px 2px 0 rgba(0,0,0,0.35);
         cursor: pointer;
       }
-      button.download:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 2px 0 var(--dirt-dark), 0 4px 0 var(--shadow); }
-      button.download:disabled { cursor: wait; opacity: 0.85; }
+      a.download:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--dirt-dark), 0 4px 0 var(--shadow); }
       .download-sub { margin: 14px 0 0; color: var(--ink-soft); font-size: 15px; font-weight: 600; }
+
+      /* ---------- Live GitHub stats ---------- */
+      .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0 0; }
+      .stat {
+        background: var(--panel);
+        border: 3px solid var(--line);
+        box-shadow: 0 4px 0 var(--shadow);
+        padding: 12px 10px;
+        font-size: clamp(18px, 5.2vw, 23px);
+        font-weight: 800;
+      }
+      .stat .stat-num { color: var(--grass-dark); }
+      @media (prefers-color-scheme: dark) { .stat .stat-num { color: var(--grass-light); } }
+      .stat .stat-star { color: var(--gold); text-shadow: 1px 1px 0 var(--line); }
 
       .notice {
         margin: 22px 0 0;
@@ -338,7 +351,11 @@
       </div>
 
       <div class="download-zone">
-        <button type="button" class="download">⬇ ডাউনলোড করো — VoxelCraft v14</button>
+        <a class="download" href="https://github.com/zaramoni9697-blip/ai-clipe/releases/download/v14/VoxelCraft-v14.apk">⬇ ডাউনলোড করো — VoxelCraft v14</a>
+        <div class="stats" aria-live="polite">
+          <div class="stat">⬇ ডাউনলোড: <span class="stat-num" id="download-count">—</span></div>
+          <div class="stat"><span class="stat-star" aria-hidden="true">★</span> <span class="stat-num" id="star-count">—</span></div>
+        </div>
         <p class="download-sub">ইন্টারনেট ছাড়াই খেলা যায় (শুধু মাল্টিপ্লেয়ারে লাগে) • Android 11-এ টেস্ট করা</p>
       </div>
 
@@ -394,7 +411,7 @@
       </section>
 
       <div class="download-zone" style="margin-top:36px;">
-        <button type="button" class="download">⬇ ডাউনলোড করো — VoxelCraft v14</button>
+        <a class="download" href="https://github.com/zaramoni9697-blip/ai-clipe/releases/download/v14/VoxelCraft-v14.apk">⬇ ডাউনলোড করো — VoxelCraft v14</a>
         <p class="download-sub">GitHub-এ স্থায়ী লিংক — কোনো মেয়াদ নেই</p>
       </div>
 
@@ -406,75 +423,42 @@
     </main>
     <script>
       (function () {
-        var GITHUB_B64_URL = "https://raw.githubusercontent.com/zaramoni9697-blip/ai-clipe/main/voxelcraft/VoxelCraft-v14.apk.b64";
-        var FALLBACK_URL = "https://muse.ai/files/1520197457833336/1715956966544954/4n9fvgc030jl1nze83mbacut/VoxelCraft-v14.apk";
-        var EXPECTED_BYTES = 504578;
-        var buttons = Array.prototype.slice.call(document.querySelectorAll("button.download"));
-        var busy = false;
+        var RELEASE_API = "https://api.github.com/repos/zaramoni9697-blip/ai-clipe/releases/tags/v14";
+        var REPO_API = "https://api.github.com/repos/zaramoni9697-blip/ai-clipe";
+        var downloadEl = document.getElementById("download-count");
+        var starEl = document.getElementById("star-count");
 
-        function triggerDownload(href, filename) {
-          var a = document.createElement("a");
-          a.href = href;
-          if (filename) a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
+        function show(el, value) {
+          el.textContent = (typeof value === "number" && isFinite(value))
+            ? value.toLocaleString("bn-BD")
+            : "—";
         }
 
-        function decodeBase64(text) {
-          var clean = text.replace(/\s+/g, "");
-          var binary = atob(clean);
-          var bytes = new Uint8Array(binary.length);
-          for (var i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i);
-          }
-          return bytes;
-        }
-
-        function setBusy(clicked, isBusy) {
-          buttons.forEach(function (btn) {
-            btn.disabled = isBusy;
-            if (isBusy) {
-              if (!btn.dataset.label) btn.dataset.label = btn.textContent;
-              if (btn === clicked) btn.textContent = "ডাউনলোড হচ্ছে...";
-            } else if (btn.dataset.label) {
-              btn.textContent = btn.dataset.label;
-            }
-          });
-        }
-
-        function downloadApk(clicked) {
-          if (busy) return;
-          busy = true;
-          setBusy(clicked, true);
-
-          fetch(GITHUB_B64_URL)
+        function fetchJson(url) {
+          return fetch(url, { headers: { "Accept": "application/vnd.github+json" } })
             .then(function (res) {
-              if (!res.ok) throw new Error("GitHub fetch failed: " + res.status);
-              return res.text();
-            })
-            .then(function (text) {
-              var bytes = decodeBase64(text);
-              if (bytes.length !== EXPECTED_BYTES) {
-                throw new Error("Unexpected APK size: " + bytes.length);
-              }
-              var blob = new Blob([bytes], { type: "application/vnd.android.package-archive" });
-              var url = URL.createObjectURL(blob);
-              triggerDownload(url, "VoxelCraft-v14.apk");
-              setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-            })
-            .catch(function () {
-              triggerDownload(FALLBACK_URL, "VoxelCraft-v14.apk");
-            })
-            .then(function () {
-              busy = false;
-              setBusy(clicked, false);
+              if (!res.ok) throw new Error("GitHub API " + res.status);
+              return res.json();
             });
         }
 
-        buttons.forEach(function (btn) {
-          btn.addEventListener("click", function () { downloadApk(btn); });
-        });
+        fetchJson(RELEASE_API)
+          .then(function (release) {
+            var assets = (release && release.assets) || [];
+            var total = null;
+            assets.forEach(function (asset) {
+              if (asset && asset.name === "VoxelCraft-v14.apk" &&
+                  typeof asset.download_count === "number") {
+                total = (total || 0) + asset.download_count;
+              }
+            });
+            show(downloadEl, total);
+          })
+          .catch(function () { show(downloadEl, null); });
+
+        fetchJson(REPO_API)
+          .then(function (repo) { show(starEl, repo && repo.stargazers_count); })
+          .catch(function () { show(starEl, null); });
       })();
     </script>
   </body>
