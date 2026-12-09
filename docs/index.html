@@ -391,7 +391,7 @@
         <a class="download" href="https://github.com/zaramoni9697-blip/ai-clipe/releases/download/v14/VoxelCraft-v14.apk">⬇ ডাউনলোড করো — VoxelCraft v14</a>
         <div class="stats" aria-live="polite">
           <div class="stat">⬇ ডাউনলোড: <span class="stat-num" id="download-count">—</span></div>
-          <div class="stat"><span class="stat-star" aria-hidden="true">★</span> <span class="stat-num" id="star-count">—</span></div>
+          <div class="stat"><span class="stat-star" aria-hidden="true">★</span> রেটিং: <span class="stat-num" id="rating-average">—</span></div>
         </div>
         <div class="rating-box">
           <p class="rating-label" id="rating-label">রেটিং দাও</p>
@@ -473,15 +473,13 @@
     <script>
       (function () {
         var SHIELDS_DOWNLOADS = "https://img.shields.io/github/downloads/zaramoni9697-blip/ai-clipe/v14/total.json?cacheSeconds=60";
-        var SHIELDS_STARS = "https://img.shields.io/github/stars/zaramoni9697-blip/ai-clipe.json?cacheSeconds=60";
         var RELEASE_API = "https://api.github.com/repos/zaramoni9697-blip/ai-clipe/releases/tags/v14";
-        var REPO_API = "https://api.github.com/repos/zaramoni9697-blip/ai-clipe";
         var ABACUS = "https://abacus.jasoncameron.dev";
         var ABACUS_NS = "voxelcraft-foysal-7f3a";
         var RATED_KEY = "voxelcraft-rating-v14";
 
         var downloadEl = document.getElementById("download-count");
-        var starEl = document.getElementById("star-count");
+        var ratingAverageEl = document.getElementById("rating-average");
         var summaryEl = document.getElementById("rating-summary");
         var noteEl = document.getElementById("rating-note");
         var starButtons = Array.prototype.slice.call(
@@ -546,22 +544,7 @@
             });
         }
 
-        function refreshStarCount() {
-          fetchJson(SHIELDS_STARS)
-            .then(function (data) {
-              var n = parseShields(data);
-              if (n == null) throw new Error("bad shields value");
-              show(starEl, n);
-            })
-            .catch(function () {
-              fetchJson(REPO_API)
-                .then(function (repo) { show(starEl, repo && repo.stargazers_count); })
-                .catch(function () { show(starEl, null); });
-            });
-        }
-
         refreshDownloadCount();
-        refreshStarCount();
 
         /* After a download starts, re-check the count so the new download shows up. */
         Array.prototype.forEach.call(document.querySelectorAll("a.download"), function (link) {
@@ -614,9 +597,11 @@
             weighted += count * (i + 1);
           });
           if (total === 0) {
+            ratingAverageEl.textContent = "—";
             summaryEl.textContent = "এখনো কেউ রেটিং দেয়নি — প্রথম রেটিংটা তুমিই দাও!";
           } else {
             var avg = bnDigits((weighted / total).toFixed(1));
+            ratingAverageEl.textContent = avg;
             summaryEl.textContent = "গড় রেটিং: " + avg + " ★ (" +
               bnDigits(total.toLocaleString("en-US")) + " জন রেটিং দিয়েছে)";
           }
@@ -626,6 +611,7 @@
           return readCounts()
             .then(renderSummary)
             .catch(function () {
+              ratingAverageEl.textContent = "—";
               summaryEl.textContent = "রেটিং লোড করা যায়নি — ইন্টারনেট চেক করে পেজটা আবার খোলো।";
             });
         }
